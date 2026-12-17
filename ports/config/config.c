@@ -182,11 +182,16 @@ static const game GAMES[] = {
     { "cvs2", "Capcom vs. SNK 2", "cvs2", "main", "source.txt", "gibletto's port",
       { NULL }, { "Arcade or Dreamcast" }, "", "gdl-0007a.chd with cvs2gd.zip, or your Japanese disc's image",
       NULL, NULL },
-    /* hust's port of Treasure's NAOMI shooter, its C turned back from the game's machine code, carried as
-     * gibletto's are (its author's release, downloaded from its GitHub at the install: source.txt; its own
-     * setup and MiSTer main). One version, the arcade game's: no Version row (main_set) */
-    { "ikaruga", "Ikaruga", "ikaruga", "main", "source.txt", "hust's port",
+    /* hust's port of Treasure's NAOMI shooter, its C turned back from the game's machine code: its author's
+     * MiSTer package as it is, carried in the package (ports/ikaruga fetches it from hust's archive.org item:
+     * ikaruga-mister.tar.gz, main_carried), installed by its own setup and started by its own MiSTer main as
+     * gibletto's are. One version, the arcade game's: no Version row (main_set) */
+    { "ikaruga", "Ikaruga", "ikaruga", "main", "ikaruga-mister.tar.gz", "hust's port",
       { NULL }, { "Arcade" }, "", "gdl-0010.chd with ikaruga.zip", NULL, NULL },
+    /* hust's port of G.Rev's NAOMI shooter, as Ikaruga: its package carried (ports/underdefeat, from hust's
+     * archive.org item: underdefeat-mister.tar.gz), its own setup and MiSTer main. One version: no Version row */
+    { "underdefeat", "Under Defeat", "underdefeat", "main", "underdefeat-mister.tar.gz", "hust's port",
+      { NULL }, { "Arcade" }, "", "gdl-0035.chd with undefeat.zip", NULL, NULL },
     /* Paolo Martella's OpenGL demo of 2001, its twelve scenes in a loop (ports/glexcess; 0.25.0,
      * treated like any other title): Get the game downloads its textures and its soundtrack from its
      * own site (install.c's DEMOS) into its data folder */
@@ -223,6 +228,8 @@ static const struct { const char *id, *core; } CORE_NAMES[] = {
     { "mvc2", "MVC2 Pinedra" }, { "cvs2", "CVS2 Pinedra" },
     /* hust's Ikaruga: its shortcut's setname, as its setup's MiSTer.ini section names it */
     { "ikaruga", "Ikaruga Pinedra" },
+    /* hust's Under Defeat: the same, its setup's [Under Defeat Pinedra] */
+    { "underdefeat", "Under Defeat Pinedra" },
 #ifdef PND_OVERLAY
 #include "overlay/config_core_names.inc"
 #endif
@@ -704,8 +711,15 @@ static const char *games_root(void)
 
 /* his games (GAMES' script "main"): installed by his own setup, started by his own MiSTer main; hust's
  * Ikaruga the same way (its setup modelled on his) */
-static int main_dir(const char *dir) { return !strcmp(dir, "mvc2") || !strcmp(dir, "cvs2") || !strcmp(dir, "ikaruga"); }
+static int main_dir(const char *dir)
+{
+    return !strcmp(dir, "mvc2") || !strcmp(dir, "cvs2") || !strcmp(dir, "ikaruga") || !strcmp(dir, "underdefeat");
+}
 static int main_game(int g) { return main_dir(GAMES[g].dir); }
+/* one whose package Pinedra carries in its own release, as any title's engine (hust's Ikaruga): GAMES' engine is
+ * the package in DIR, not source.txt. Its setup runs from there (main_setup), nothing is asked of GitHub
+ * (gl_thread), and a newer version comes with a Pinedra release (main_older) */
+static int main_carried(int g) { return main_game(g) && strcmp(GAMES[g].engine, "source.txt"); }
 
 /* a port its author releases with his own setup, which Pinedra Collection runs (0.29.0: Turbochop's Super
  * Geometry Dust): the package names his release (DIR/source.txt: "URL SHA256 SIZE SETUP FATVAR"), Get the
@@ -731,6 +745,9 @@ static const main_ver MAIN_VERS[] = {
      * the GD-ROM is no longer needed: games/ikaruga/ikaruga-pinedra) */
     { "ikaruga", "Arcade", "arcade", "roms/ikaruga", "gdl-0010.chd" },
     { "ikaruga", "Arcade", "arcade", "data", "main.bin" },
+    /* Under Defeat: the same, MAME's undefeat set in roms/undefeat */
+    { "underdefeat", "Arcade", "arcade", "roms/undefeat", "gdl-0035.chd" },
+    { "underdefeat", "Arcade", "arcade", "data", "main.bin" },
 };
 #define NMAIN_VERS ((int)(sizeof MAIN_VERS / sizeof MAIN_VERS[0]))
 
@@ -2447,13 +2464,15 @@ static int setv[NGAMES][NSET];
  * and with Rotate hust's port turns that picture: 640 x 240 becomes 360 x 480 (Pinedra's driver puts it in the middle
  * of a 640 x 480 frame, so every screen shows it upright and in shape), 640 x 480 becomes 480 x 640, which only
  * HDMI's scaler can show */
-static int ika_turned(int g) { return !strcmp(GAMES[g].id, "ikaruga") && setv[g][SET_IKA_ROTATE] == 1; }
+/* hust's ports, whose MiSTer mains keep the same options.txt: Ikaruga and Under Defeat, which has no chain box */
+static int ika_like(int g) { return !strcmp(GAMES[g].id, "ikaruga") || !strcmp(GAMES[g].id, "underdefeat"); }
+static int ika_turned(int g) { return ika_like(g) && setv[g][SET_IKA_ROTATE] == 1; }
 
 static const char *opt_text(int g, int k, int v)
 {
     if (k == SET_RES_MAIN && ika_turned(g))
         return v == 1 ? "360 x 480" : "480 x 640 (HDMI)";
-    if (k == SET_RES_MAIN && !strcmp(GAMES[g].id, "ikaruga"))
+    if (k == SET_RES_MAIN && ika_like(g))
         return v == 1 ? "640 x 240" : "640 x 480";
     return SETTINGS[k].opt[v];
 }
@@ -2464,7 +2483,7 @@ static const char *set_help(int g, int k)
         return "With Rotate, 360 x 480 is the turned picture in 480 lines, black at the sides: 480p on a VGA monitor, "
                "480i on a 15 kHz TV (240p with Settings, Display, 15 kHz lines set to Progressive). 480 x 640 is "
                "sharper but heavier on the GPU, and only for HDMI.";
-    if (k == SET_RES_MAIN && !strcmp(GAMES[g].id, "ikaruga"))
+    if (k == SET_RES_MAIN && ika_like(g))
         return "640 x 240 is lighter on the GPU, and a 15 kHz CRT shows it without interlace or flicker. 640 x 480 is "
                "sharper, but the heaviest stages can slow down.";
     return SETTINGS[k].help;
@@ -2482,7 +2501,7 @@ static const setting CSETTINGS[] = {
       { "1", "0" } },
     /* gibletto's releases asked of GitHub (gl_thread) or not (0.34.0, a player's wish: no UPDATE he cannot clear) */
     { "Check for updates", "update_check", "Asks GitHub for new releases of the ports Pinedra Collection installs from "
-      "their authors' GitHub (Marvel vs. Capcom 2, Capcom vs. SNK 2, Ikaruga) while it runs, and marks a game with "
+      "their authors' GitHub (Marvel vs. Capcom 2, Capcom vs. SNK 2) while it runs, and marks a game with "
       "UPDATE when there is one. Off asks nothing, downloads no title pictures and "
       "shows no UPDATE: the games stay as they are until you turn it on again.", 2, 0, { "On", "Off" },
       { "1", "0" } },
@@ -3333,6 +3352,10 @@ static int main_rows(int g, int *rows)
          * where the OSD's take effect at the next (Reset game) */
         rows[n++] = SET_RES_MAIN, rows[n++] = SET_SCAN, rows[n++] = SET_IKA_TEX, rows[n++] = SET_IKA_CHAIN;
         rows[n++] = SET_IKA_MIPS, rows[n++] = SET_IKA_ROTATE, rows[n++] = SET_IKA_FLIP, rows[n++] = SET_IKA_SCALE;
+    } else if (!strcmp(GAMES[g].id, "underdefeat")) {
+        /* Under Defeat (hust's port): Ikaruga's options, its options.txt the same, without the chain box */
+        rows[n++] = SET_RES_MAIN, rows[n++] = SET_SCAN, rows[n++] = SET_IKA_TEX;
+        rows[n++] = SET_IKA_MIPS, rows[n++] = SET_IKA_ROTATE, rows[n++] = SET_IKA_FLIP, rows[n++] = SET_IKA_SCALE;
     }
     return n;
 }
@@ -3523,17 +3546,18 @@ static void main_file_path(int g, int env, char *p, size_t n)
 /* Ikaruga's options (0.35.0): hust's MiSTer main keeps its OSD's in games/ikaruga/options.txt and hands them to the
  * game as it starts. Read here as it reads them (its 0.1's rotate=left and rotate=right, and without the file the
  * older res.txt and look.txt), written whole as it writes them: the page and the OSD always show the same.
- * rotate: 1 Rotate, 2 Flip */
+ * rotate: 1 Rotate, 2 Flip. Under Defeat's MiSTer main keeps its own in games/underdefeat the same way (its chain=
+ * always original: it has no chain box). DIR: the game's folder in games/ */
 typedef struct { int lines, width, soft, chain, mipmaps, rotate, scale; } ika_opt;
 
 static int ika_width(int w) { return w == 512 || w == 480 || w == 400 || w == 320 ? w : 640; }
 
-static void ika_read(ika_opt *o)
+static void ika_read(const char *dir, ika_opt *o)
 {
     char p[700], line[64];
     int v, w, h;
-    *o = (ika_opt){ 240, 640, 0, 1, 1, 0, 0 };
-    snprintf(p, sizeof p, "%s/games/ikaruga/options.txt", fat_base());
+    *o = (ika_opt){ 240, 640, 0, !strcmp(dir, "ikaruga"), 1, 0, 0 };
+    snprintf(p, sizeof p, "%s/games/%s/options.txt", fat_base(), dir);
     FILE *f = fopen(p, "r");
     if (f) {
         while (fgets(line, sizeof line, f)) {
@@ -3559,13 +3583,13 @@ static void ika_read(ika_opt *o)
         fclose(f);
         return;
     }
-    snprintf(p, sizeof p, "%s/games/ikaruga/res.txt", fat_base());
+    snprintf(p, sizeof p, "%s/games/%s/res.txt", fat_base(), dir);
     if ((f = fopen(p, "r"))) {
         if (fgets(line, sizeof line, f) && sscanf(line, "%dx%d", &w, &h) == 2)
             o->width = ika_width(w), o->lines = h == 480 ? 480 : 240;
         fclose(f);
     }
-    snprintf(p, sizeof p, "%s/games/ikaruga/look.txt", fat_base());
+    snprintf(p, sizeof p, "%s/games/%s/look.txt", fat_base(), dir);
     if ((f = fopen(p, "r"))) {
         if (fgets(line, sizeof line, f))
             o->soft = !strncmp(line, "soft", 4);
@@ -3573,10 +3597,10 @@ static void ika_read(ika_opt *o)
     }
 }
 
-static int ika_write(const ika_opt *o)
+static int ika_write(const char *dir, const ika_opt *o)
 {
     char p[700], tmp[720];
-    snprintf(p, sizeof p, "%s/games/ikaruga/options.txt", fat_base());
+    snprintf(p, sizeof p, "%s/games/%s/options.txt", fat_base(), dir);
     snprintf(tmp, sizeof tmp, "%s.new", p);
     FILE *f = fopen(tmp, "w");
     if (!f)
@@ -3596,7 +3620,7 @@ static int ika_write(const ika_opt *o)
 static void ika_get(int g)
 {
     ika_opt o;
-    ika_read(&o);
+    ika_read(GAMES[g].dir, &o);
     setv[g][SET_RES_MAIN] = o.lines == 240, setv[g][SET_IKA_TEX] = o.soft, setv[g][SET_IKA_CHAIN] = !o.chain;
     setv[g][SET_IKA_MIPS] = !o.mipmaps, setv[g][SET_IKA_ROTATE] = o.rotate & 1, setv[g][SET_IKA_FLIP] = o.rotate >> 1 & 1;
     setv[g][SET_IKA_SCALE] = o.scale;
@@ -3605,25 +3629,25 @@ static void ika_get(int g)
 static int ika_put(int g)
 {
     char d[700];
-    snprintf(d, sizeof d, "%s/games/ikaruga", fat_base());
+    snprintf(d, sizeof d, "%s/games/%s", fat_base(), GAMES[g].dir);
     if (access(d, F_OK) != 0)
         return 1;                       /* not set up: his setup's files come first */
     ika_opt o, n;
-    ika_read(&o);
+    ika_read(GAMES[g].dir, &o);
     n = o;
     n.lines = setv[g][SET_RES_MAIN] == 1 ? 240 : 480, n.soft = setv[g][SET_IKA_TEX] == 1;
     n.chain = setv[g][SET_IKA_CHAIN] != 1, n.mipmaps = setv[g][SET_IKA_MIPS] != 1;
     n.rotate = (setv[g][SET_IKA_ROTATE] == 1) | (setv[g][SET_IKA_FLIP] == 1) << 1, n.scale = setv[g][SET_IKA_SCALE] == 1;
     if (!memcmp(&n, &o, sizeof n))
         return 1;
-    return ika_write(&n);
+    return ika_write(GAMES[g].dir, &n);
 }
 
 /* the rows' values from his files (On only where it says the On word) */
 static void main_file_get(int g)
 {
     char p[800], v[32];
-    if (!strcmp(GAMES[g].id, "ikaruga")) {
+    if (ika_like(g)) {
         ika_get(g);
         return;
     }
@@ -3649,7 +3673,7 @@ static int main_file_put(int g)
 {
     char d[700], p[800], v[32], line[64];
     int ok = 1;
-    if (!strcmp(GAMES[g].id, "ikaruga"))
+    if (ika_like(g))
         return ika_put(g);
     snprintf(d, sizeof d, "%s/games/%s", fat_base(), GAMES[g].dir);
     if (access(d, F_OK) != 0)
@@ -4718,11 +4742,57 @@ static int eng_run(char *const argv[], const char *out, const char *watch)
  * setup (DIR_setup.sh out of it, MVC2_FAT for test trees): his main, his game in games/DIR, his menu
  * entries, MiSTer.ini's section (the player said yes: ini_dialog). Into /tmp (the MiSTer's memory),
  * removed after. 1 when it ended well, else why in eng_err */
+/* the setup out of a port's package PKG (DIR_setup.sh, extracted into TMP) run with it; 1 when it ended
+ * well, else why in eng_err */
+static int main_run_setup(const char *d, const char *pkg, const char *tmp)
+{
+    char member[100], setup[800], up[16];
+    snprintf(member, sizeof member, "./Scripts/%s_setup.sh", d);
+    char *tx[] = { "tar", "-xzf", (char *)pkg, "-C", (char *)tmp, member, NULL };
+    if (eng_run(tx, NULL, NULL) != 0) {
+        snprintf(eng_err, sizeof eng_err, "Its package has no %s", member + 2);
+        return 0;
+    }
+    atomic_store(&eng_phase, 2);
+    for (int i = 0; d[i] && i < 15; i++)
+        up[i] = (char)toupper((unsigned char)d[i]), up[i + 1] = 0;
+    snprintf(setup, sizeof setup, "%s/Scripts/%s_setup.sh", tmp, d);
+    char cmd[2600], line[400];
+    snprintf(cmd, sizeof cmd, "%s_FAT='%s' bash '%s' '%s' 2>&1", up, fat_base(), setup, pkg);
+    FILE *p = popen(cmd, "r");
+    while (p && fgets(line, sizeof line, p)) {
+        line[strcspn(line, "\r\n")] = 0;
+        printf("%s setup: %s\n", d, line);
+        if (!strncmp(line, "ERROR: ", 7))
+            snprintf(eng_err, sizeof eng_err, "%.190s", line + 7);
+    }
+    int st = p ? pclose(p) : -1;
+    if (st != 0 && !eng_err[0])
+        snprintf(eng_err, sizeof eng_err, "its setup ended with %d (games/%s/logs/install.log)", st, d);
+    return st == 0;
+}
+
 static int main_setup(int g)
 {
-    char src[1100], url[600] = "", sha[80] = "", tmp[300], pkg[700], setup[800], up[16];
+    char src[1100], url[600] = "", sha[80] = "", tmp[300], pkg[700];
     long long size = 0;
     const char *d = GAMES[g].dir;
+    snprintf(tmp, sizeof tmp, "/tmp/pinedra-%s", d);
+    char *rm[] = { "rm", "-rf", tmp, NULL };
+    /* a port whose package Pinedra carries (main_carried: pinedra_engine.py placed it and checked it, as any
+     * title's engine): its setup at once, nothing downloaded */
+    if (main_carried(g)) {
+        snprintf(pkg, sizeof pkg, "%s/%s/%s", root, d, GAMES[g].engine);
+        if (access(pkg, R_OK) != 0) {
+            snprintf(eng_err, sizeof eng_err, "no package %.180s", pkg);
+            return 0;
+        }
+        eng_run(rm, NULL, NULL);
+        mkdir(tmp, 0755);
+        int ok = main_run_setup(d, pkg, tmp);
+        eng_run(rm, NULL, NULL);
+        return ok;
+    }
     snprintf(src, sizeof src, "%s/%s/source.txt", root, d);
     FILE *f = fopen(src, "r");
     if (!f || fscanf(f, "%599s %79s %lld", url, sha, &size) != 3 || strncmp(url, "https://", 8) || strlen(sha) != 64) {
@@ -4743,8 +4813,6 @@ static int main_setup(int g)
     /* the dialog names the repository: github.com/OWNER/REPO */
     const char *gh = strstr(url, "github.com/"), *rel = gh ? strstr(gh, "/releases/") : NULL;
     snprintf(eng_from, sizeof eng_from, "%.*s", rel ? (int)(rel - gh) : 60, gh ? gh : url);
-    snprintf(tmp, sizeof tmp, "/tmp/pinedra-%s", d);
-    char *rm[] = { "rm", "-rf", tmp, NULL };
     eng_run(rm, NULL, NULL);
     mkdir(tmp, 0755);
     snprintf(pkg, sizeof pkg, "%s/%s", tmp, strrchr(url, '/') + 1);
@@ -4774,33 +4842,7 @@ static int main_setup(int g)
         ok = 0;
     }
     atomic_store(&eng_done, size);
-    /* his setup, out of his package */
-    char member[100];
-    snprintf(member, sizeof member, "./Scripts/%s_setup.sh", d);
-    char *tx[] = { "tar", "-xzf", pkg, "-C", tmp, member, NULL };
-    if (ok && eng_run(tx, NULL, NULL) != 0) {
-        snprintf(eng_err, sizeof eng_err, "Its package has no %s", member + 2);
-        ok = 0;
-    }
-    if (ok) {
-        atomic_store(&eng_phase, 2);
-        for (int i = 0; d[i] && i < 15; i++)
-            up[i] = (char)toupper((unsigned char)d[i]), up[i + 1] = 0;
-        snprintf(setup, sizeof setup, "%s/Scripts/%s_setup.sh", tmp, d);
-        char cmd[2600], line[400];
-        snprintf(cmd, sizeof cmd, "%s_FAT='%s' bash '%s' '%s' 2>&1", up, fat_base(), setup, pkg);
-        FILE *p = popen(cmd, "r");
-        while (p && fgets(line, sizeof line, p)) {
-            line[strcspn(line, "\r\n")] = 0;
-            printf("%s setup: %s\n", d, line);
-            if (!strncmp(line, "ERROR: ", 7))
-                snprintf(eng_err, sizeof eng_err, "%.190s", line + 7);
-        }
-        int st = p ? pclose(p) : -1;
-        if (st != 0 && !eng_err[0])
-            snprintf(eng_err, sizeof eng_err, "its setup ended with %d (games/%s/logs/install.log)", st, d);
-        ok = st == 0;
-    }
+    ok = ok && main_run_setup(d, pkg, tmp);
     eng_run(rm, NULL, NULL);
     return ok;
 }
@@ -4894,7 +4936,7 @@ static void *gl_thread(void *arg)
         }
         double t = gl_clock(), soon = t + GL_AGAIN;
         for (int g = 0; g < NGAMES; g++) {
-            if (!main_game(g) || next[g] < 0)
+            if (!main_game(g) || main_carried(g) || next[g] < 0)    /* (carried: its updates come with Pinedra's) */
                 continue;
             if (next[g] > t) {
                 soon = fmin(soon, next[g]);
@@ -7086,7 +7128,14 @@ static const struct { const char *id, *text; } DESCS[] = {
                  "own copy of MAME's ikaruga set: gdl-0010.chd and ikaruga.zip. The first start unpacks the GD-ROM, "
                  "under a minute. Set the buttons once in the OSD, as for any core; the OSD also has the game's "
                  "Resolution and its picture options. Hold Start and Coin for two seconds to quit. hust's port: "
-                 "https://github.com/hellothere96/ikaruga-mister" },
+                 "https://archive.org/details/ikaruga-mister" },
+    { "underdefeat", "G.Rev's 2005 vertical shooter for the NAOMI arcade board: a helicopter gunship that turns to "
+                     "aim while it fires, through land, sea and air battles. hust's port "
+                     "turns the arcade game's program back into C, run natively on the MiSTer and drawn by Pinedra GPU, "
+                     "from your own copy of MAME's undefeat set: gdl-0035.chd and undefeat.zip. The first start unpacks "
+                     "the GD-ROM, a minute or two. Set the buttons once in the OSD, as for any core; the OSD also has "
+                     "the game's Resolution and its picture options. Hold Start and Coin for two seconds to quit. hust's "
+                     "port: https://archive.org/details/underdefeat-mister" },
     { "heretic", "Raven Software's 1994 dark-fantasy shooter on the Doom engine: an elf against the Serpent Riders, "
                  "with an inventory of magic artifacts, flight and looking up and down. Get the demo downloads the "
                  "shareware episode. The full game, Shadow of the Serpent Riders, comes from GOG's or Steam's Heretic "
@@ -7375,11 +7424,13 @@ static void game_buttons(int g, float x, float y, float w, float a, float dt)
         else if (kind == 1 && data_free(g) && gs[g].data < 0)
             snprintf(help, sizeof help, "Installs it from the Pinedra release, then starts it.");
         else if (kind == 1 && main_older(g))
-            snprintf(help, sizeof help, "Downloads %s %s from GitHub and updates %s with it (saves and settings "
-                     "stay).", GAMES[g].port, main_target(g), gs[g].hver);
+            snprintf(help, sizeof help, "%s %s %s %s and updates %s with it (saves and settings stay).",
+                     main_carried(g) ? "Takes" : "Downloads", GAMES[g].port, main_target(g),
+                     main_carried(g) ? "from the Pinedra release" : "from GitHub", gs[g].hver);
         else if (kind == 1 && main_game(g) && !gs[g].installed && gs[g].avail && gs[g].data >= 0)
-            snprintf(help, sizeof help, "Downloads %s %s from GitHub and installs it, then starts the game.",
-                     GAMES[g].port, main_target(g));
+            snprintf(help, sizeof help, "%s %s %s %s and installs it, then starts the game.",
+                     main_carried(g) ? "Takes" : "Downloads", GAMES[g].port, main_target(g),
+                     main_carried(g) ? "from the Pinedra release" : "from GitHub");
         else if (kind == 1 && !gs[g].installed && gs[g].avail && gs[g].data >= 0)
             snprintf(help, sizeof help, "Installs its program from the Pinedra release, then starts it.");
         else if (kind == 1 && demo_shipped(g) && !found_inst[g])

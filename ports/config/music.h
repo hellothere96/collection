@@ -24,7 +24,9 @@ typedef struct {
     unsigned char fmt;                  /* an audio file's MF_* by its name (music_format) */
     unsigned char aica;                 /* Ikaruga's music, played by its port's ikaruga-music (the game's own
                                          * sound driver on the arcade's sound chip, emulated): path the disc's
-                                         * folder, off the piece's number, len its length, ulen its fade (ms) */
+                                         * folder, off the piece's number, len its length, ulen its fade (ms).
+                                         * Under Defeat's through its underdefeat-music the same way (adx set
+                                         * too: its format named ADX) */
     unsigned char tyr;                  /* Tyrian's music, played by its port's tyrian-music (OpenTyrian's player on
                                          * its OPL emulator): path the game's music.mus, off the song's number,
                                          * len its length, ulen its fade (ms) */
