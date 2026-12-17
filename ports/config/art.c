@@ -949,10 +949,6 @@ static const recipe RECIPES[] = {
     { "cvs2@thumb", SP_NONE, { { "", "cvs2.png", K_PIC, NULL, NULL, WHOLE, WHOLE, FIT_COVER } } },
     { "ikaruga@thumb", SP_NONE, { { "", "ikaruga.png", K_PIC, NULL, NULL, { 0.0f, 0.164f, 1.0f, 0.727f }, WHOLE,
                 FIT_COVER } } },
-    /* Under Defeat (hust's port): its title screen stands too (480 x 640), a 4:3 band around its logo. Its own
-     * files give none (its title is in a .PVK, which the pictures do not read) */
-    { "underdefeat@thumb", SP_NONE, { { "", "underdefeat.png", K_PIC, NULL, NULL, { 0.0f, 0.06f, 1.0f, 0.6225f }, WHOLE,
-                FIT_COVER } } },
     { "voodoo-lights@thumb", SP_NONE, { { "", "voodoo-lights.png", K_PIC, NULL, NULL, WHOLE, WHOLE, FIT_COVER } } },
 #ifdef PND_OVERLAY
 #include "overlay/art_recipes.inc"
@@ -983,8 +979,6 @@ const char *art_thumb(const char *id)
                   "Capcom%20Vs.%20SNK%202_%20Mark%20Of%20The%20Millennium%202001%20%28USA%29%20%28GDL-0008%29.png" },
         { "ikaruga", "https://raw.githubusercontent.com/libretro-thumbnails/Sega_-_Naomi/main/Named_Titles/"
                      "Ikaruga%20%28GDL-0010%29.png" },
-        { "underdefeat", "https://raw.githubusercontent.com/libretro-thumbnails/Sega_-_Naomi/main/Named_Titles/"
-                         "Under%20Defeat%20%28Japan%29%20%28GDL-0035%29.png" },
         { "voodoo-lights", "https://raw.githubusercontent.com/pinedra-collection/collection/main/ports/voodoo-lights/"
                            "title.png" },
     };

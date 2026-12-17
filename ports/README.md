@@ -30,8 +30,8 @@ installs it.
 | GLExcess (`glexcess`) | `glexcess` | GLExcess 1.0 (its source release) | free: Get the game downloads its textures and soundtrack |
 | Marvel vs. Capcom 2 (`mvc2`) | `mvc2` | gibletto's port, its release (`VERSION`, SHA-256 in `build.sh`) | your copy: the arcade's ROM set or the USA Dreamcast disc |
 | Capcom vs. SNK 2 (`cvs2`) | `cvs2` | gibletto's port, its release | your copy: the arcade's GD-ROM or the Japanese Dreamcast disc |
-| Ikaruga (`ikaruga`) | `ikaruga` | hust's port, its release from archive.org, carried (`VERSION`, SHA-256 in `build.sh`) | your copy: the arcade's GD-ROM (MAME's `ikaruga` set) |
-| Under Defeat (`underdefeat`) | `underdefeat` | hust's port, its release from archive.org, carried | your copy: the arcade's GD-ROM (MAME's `undefeat` set) |
+| Ikaruga (`ikaruga`) | `ikaruga` | hust's port, its release (`VERSION`, SHA-256 in `build.sh`) | your copy: the arcade's GD-ROM (MAME's `ikaruga` set) |
+| Under Defeat (`underdefeat`) | `underdefeat` | hust's port, its release | your copy: the arcade's GD-ROM (MAME's `undefeat` set) |
 | Super Geometry Dust (`super-geometry-dust`) | `super-geometry-dust` | Turbochop's port, its release | free: comes with the port |
 | [Abuse](abuse/) (`abuse`) | `abuse` | metinc/abuse 1.0.9 (`fc0aa17`) | Get the game downloads the data from the upstream release |
 | Tyrian (`tyrian`) | `tyrian` | OpenTyrian (commit `26e40a2`) | freeware: Get the game downloads Tyrian 2.1, or your copy of Tyrian 2000 (GOG) |

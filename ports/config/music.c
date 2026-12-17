@@ -188,7 +188,7 @@ static unsigned char file_format(const char *name)
 
 int music_format(const mtrack *t)
 {
-    return t->aica ? (t->adx ? MF_ADX : MF_AICA) : t->opl || t->tyr ? MF_OPL : t->adx ? MF_ADX : t->midi ? MF_MIDI : t->fmt;
+    return t->aica ? MF_AICA : t->opl || t->tyr ? MF_OPL : t->adx ? MF_ADX : t->midi ? MF_MIDI : t->fmt;
 }
 
 const char *music_format_name(int f)
@@ -713,9 +713,7 @@ static void scan_grp(const char *path, int midi_ok, ilist *L)
 
 /* Ikaruga (hust's port): its music is no audio file but sequences that the arcade's sound driver plays on its sound
  * chip (the AICA), so its port's ikaruga-music plays them, the driver on the chip emulated as in the game, beside it
- * in bin/. Its list ("-l": a line a piece, its number, length and fade in ms, its name) in the port's order.
- * Under Defeat (hust's port) the same way: its port's underdefeat-music plays the disc's ADX tracks as the game
- * does, with their loops, and lists them alike. The program is the game folder's: games/DIR/bin/DIR-music */
+ * in bin/. Its list ("-l": a line a piece, its number, length and fade in ms, its name) in the port's order */
 static void ika_exe(const char *disc, char *out, size_t n)
 {
     char up[600];
@@ -725,8 +723,7 @@ static void ika_exe(const char *disc, char *out, size_t n)
         if (sl)
             *sl = 0;
     }
-    const char *dir = strrchr(up, '/');
-    snprintf(out, n, "%.500s/bin/%.40s-music", up, dir ? dir + 1 : up);
+    snprintf(out, n, "%s/bin/ikaruga-music", up);
 }
 
 /* a port's music program's list ("-l": a line a piece, its number, length and fade in ms, its name) for the
@@ -765,7 +762,6 @@ static void scan_prog(const char *exe, const char *path, int tyr, ilist *L)
         if (!it)
             break;
         it->t.aica = (unsigned char)!tyr, it->t.tyr = (unsigned char)tyr;
-        it->t.adx = (unsigned char)(strstr(exe, "/underdefeat-music") != NULL);    /* (played as aica, named ADX) */
         it->t.kind = MT_FILE;
         snprintf(it->t.path, sizeof it->t.path, "%s", path);
         it->t.off = (unsigned long)num;
@@ -793,7 +789,7 @@ static void scan_ika(const char *disc, ilist *L)
  *   wd a Doom WAD (D_ lumps)      wh Heretic's WAD (MUS_)
  *   wx Hexen's WAD (GAME+BASE: the names in GAME, the music in BASE too)
  *   g  Duke Nukem 3D's GRP
- *   i  Ikaruga's or Under Defeat's disc folder, played by its port's DIR-music (scan_ika)
+ *   i  Ikaruga's disc folder, played by its port's ikaruga-music (scan_ika)
  *   t  Tyrian's music.mus, played by its port's tyrian-music (music_set_tyrian)
  * Not here: Cave Story (Organya) */
 static const struct { const char *id, *src; } SRC[] = {
@@ -822,8 +818,6 @@ static const struct { const char *id, *src; } SRC[] = {
     { "glexcess", "d music" },
     /* Ikaruga (hust's port): the arcade disc's files, unpacked by the game at its first start */
     { "ikaruga", "i data/romfs" },
-    /* Under Defeat (hust's port): the same, played by its underdefeat-music */
-    { "underdefeat", "i data/romfs" },
     { "abuse", "d music/fluidr3|data/music/fluidr3|music|data/music" },
     /* Tyrian: the freeware's or Tyrian 2000's songs, its folder tyrian21 too where a player copied it whole */
     { "tyrian", "t music.mus|tyrian21/music.mus" },
@@ -1572,7 +1566,7 @@ static Mix_Music *open_track(const mtrack *t, void **mem, char *err, size_t en)
         SDL_RWops *rw = aica_rw(t);
         Mix_Music *m = rw ? xLoadMUS_RW(rw, 1) : NULL;
         if (!m)
-            snprintf(err, en, "%s", rw ? SDL_GetError() : "Couldn't start the game's music player");
+            snprintf(err, en, "%s", rw ? SDL_GetError() : "Couldn't start Ikaruga's music player");
         return m;
     }
     if (t->tyr) {

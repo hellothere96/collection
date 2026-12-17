@@ -156,11 +156,9 @@ no music, and the picture is the game's title screen from libretro-thumbnails,
 downloaded once. gibletto's ports: https://github.com/gibletto/mvc2-naomi-dc and
 https://github.com/gibletto/cvs2-naomi-dc
 
-Ikaruga is hust's port, which Pinedra Collection carries in its own release
-and installs with the port's own setup; it starts through its own MiSTer main
-program, and a new version of it comes with a Pinedra Collection release. It
-needs the arcade's GD-ROM as MAME's ikaruga set has it: gdl-0010.chd and
-ikaruga.zip.
+Ikaruga is hust's port, which Pinedra Collection installs the same way, from
+hust's archive.org item, and starts through its own MiSTer main program. It needs the
+arcade's GD-ROM as MAME's ikaruga set has it: gdl-0010.chd and ikaruga.zip.
 Its first start unpacks the GD-ROM, which takes under a minute. Until then its
 picture in Pinedra Collection is the title screen from libretro-thumbnails,
 after that one made from the game's own files. Its options (resolution, 3D
@@ -170,16 +168,14 @@ Collection, where a change counts from the next launch, and in its OSD, where
 a change takes effect after Reset game. hust's port:
 https://archive.org/details/ikaruga-mister
 
-Under Defeat is hust's port too, carried and installed the same way. It needs
+Under Defeat is hust's port too, installed and started the same way. It needs
 the arcade's GD-ROM as MAME's undefeat set has it: gdl-0035.chd and
 undefeat.zip. Its first start unpacks the GD-ROM, which takes a minute or two.
-Its picture in Pinedra Collection is the title screen from
-libretro-thumbnails. Its options are Ikaruga's but the chain box. The Music
-Player plays its music once the game has started once. hust's port:
+Its options are in its OSD. hust's port:
 https://archive.org/details/underdefeat-mister
 
-While Pinedra Collection runs, it asks GitHub for new releases of gibletto's
-ports. A newer one puts UPDATE on the game's picture and an Update button beside
+While Pinedra Collection runs, it asks for new releases of these ports. A
+newer one puts UPDATE on the game's picture and an Update button beside
 Launch. Settings, General, Check for updates turns this off: nothing is asked,
 no UPDATE shows and no title pictures are downloaded until you turn it on
 again.
@@ -269,8 +265,7 @@ the Visualizer button: the music's pictures, full screen (left and right change
 them, B goes back). Each game and track shows its music's format: OGG, MP3, WAV,
 MIDI, ADX, OPL (the FM synthesizer Heretic, Hexen and Tyrian play their music on) or AICA
 (the arcade's sound chip, for Ikaruga's music: it needs Ikaruga 0.2.2 or later,
-and the game started once, which unpacks the disc; Under Defeat's ADX music
-too needs the game started once).
+and the game started once, which unpacks the disc).
 
 Pinedra Collection's Settings, General, Processor clock sets how fast the
 MiSTer's processor runs while Pinedra's games run: 800 MHz as it comes, 1000
