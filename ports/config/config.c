@@ -213,6 +213,12 @@ static const game GAMES[] = {
     { "voodoo-lights", "Voodoo Lights", "voodoo-lights", "run", "voodoo-lights", "Voodoo Lights (1997)",
       { "textures/title.3df" }, { "Free download" }, "", "textures/ (the original's .3df files) from discmaster.textfiles.com",
       NULL, NULL },
+    /* Relic's Homeworld (1999) through Gardens of Kadesh, the HomeworldSDL fork (ports/homeworld): the
+     * English game's three files, the player's own (the Homeworld Remastered Collection's classic game,
+     * or a CD version at 1.05 with its Update.big), Homeworld.big under that name (install.c) */
+    { "homeworld", "Homeworld", "homeworld", "run", "homeworld", "Gardens of Kadesh",
+      { "Homeworld.big" }, { "Full game" }, "", "Homeworld.big, HW_Comp.vce and HW_Music.wxd (and Movies/ for the cutscenes)",
+      NULL, NULL },
 #ifdef PND_OVERLAY
 #include "overlay/config_games.inc"
 #endif
@@ -2778,7 +2784,7 @@ static int fps_default(int g)
 static int vsync_default(int g)
 {
     static const char *on[] = { "doom", "doom2", "plutonia", "tnt", "openlara", "duke3d", "hexen", "heretic",
-                                "deathkings", "super-geometry-dust", "voodoo-lights" };
+                                "deathkings", "super-geometry-dust", "voodoo-lights", "homeworld" };
     for (size_t i = 0; i < sizeof on / sizeof on[0]; i++)
         if (!strcmp(GAMES[g].id, on[i]))
             return 2;                   /* "On" */
@@ -7148,6 +7154,12 @@ static const struct { const char *id, *text; } DESCS[] = {
     { "voodoo-lights", "Sergio Duarte's screensaver for 3dfx's Voodoo from 1997: sparks, flares and streaks of light "
                        "drifting past in a slow flight, at the Voodoo's 25 frames a second. Get the game downloads its "
                        "textures from the archive of the CD it came on. Any button ends it." },
+    { "homeworld", "Relic's real-time strategy game of 1999 in full 3D space: the mothership's fleet, built and "
+                   "researched on the way, crosses the galaxy back to its homeworld in sixteen missions, with "
+                   "skirmishes against the computer. Gardens of Kadesh, the HomeworldSDL fork of Relic's released "
+                   "source, plays it from your own copy of the game: the classic game in the Homeworld Remastered "
+                   "Collection, or a CD version at 1.05. The gamepad moves the cursor and the camera, and a mouse "
+                   "and keyboard work too. The cutscenes between the missions play from the game's Movies folder." },
     /* gibletto's ports (0.21.0) */
     { "mvc2", "Capcom's 2000 tag-team fighter for the NAOMI arcade board: 56 heroes from Marvel's comics and "
               "Capcom's games, three a side, with assists. gibletto's byte-matching decompilation, ported to the "

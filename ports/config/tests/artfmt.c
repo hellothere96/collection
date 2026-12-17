@@ -1,6 +1,6 @@
 /* artfmt.c - art.c's containers and pictures on files made here: for each kind a game's tree as its
  * recipe reads it (a PAK with an LMP and the palette, a WAD with a Doom patch or a full screen, a
- * GRP with ART tiles, a ZIP with stored and deflated entries, PCX, TGA, a name in other letters than
+ * GRP with ART tiles, a ZIP with stored and deflated entries, a BIG, PCX, TGA, a name in other letters than
  * the recipe's), the picture made, and its colours checked where the recipe puts them. Built and run
  * on the PC (STB: a folder with stb_image.h and stb_image_write.h at build.sh's pin):
  *
@@ -287,6 +287,79 @@ int main(int argc, char **argv)
     }
     if (make("q3", "teamarena"))
         check("teamarena", px, 0.5f, 0.5f, 99, 66, 33, 2);
+
+    /* a TGA stored in a BIG (Relic's, Homeworld's): its names XORed, one entry before it packed (not read)
+     * with a name as long, the file's name in capitals */
+    {
+        static buf t, b;
+        t.n = b.n = 0;
+        uint8_t hd[18] = { 0, 0, 2 };
+        hd[12] = 16, hd[14] = 12, hd[16] = 24, hd[17] = 0x20;
+        wbytes(&t, hd, 18);
+        for (int i = 0; i < 16 * 12; i++)
+            w8(&t, 20), w8(&t, 140), w8(&t, 230);               /* BGR */
+        const char *nm[] = { "screenshots\\r2mothership.jpg", "screenshots\\R1Mothership.jpg" };
+        unsigned at = 15 + 2 * 32;
+        wbytes(&b, "RBF1.23", 7), w32(&b, 2), w32(&b, 0);
+        for (int e = 0; e < 2; e++) {
+            unsigned ln = (unsigned)strlen(nm[e]);
+            w32(&b, 0), w32(&b, 0), w16(&b, ln), w16(&b, 0), w32(&b, (unsigned)t.n), w32(&b, e ? (unsigned)t.n : 999);
+            w32(&b, at), w32(&b, 0), w32(&b, e ? 0 : 1);
+            at += ln + 1 + (unsigned)t.n;
+        }
+        for (int e = 0; e < 2; e++) {
+            unsigned m = 213;
+            for (const char *c = nm[e]; *c; c++)
+                w8(&b, (uint8_t)*c ^ m), m = (uint8_t)*c;
+            w8(&b, 0);
+            if (e)
+                wbytes(&b, t.b, t.n);
+            else
+                for (size_t i = 0; i < t.n; i++)
+                    w8(&b, 0x55);                               /* the packed one: not a picture */
+        }
+        mkdirs("homeworld");
+        put_file("homeworld/HOMEWORLD.BIG", b.b, b.n);
+    }
+    if (make("homeworld", "homeworld"))
+        check("homeworld", px, 0.5f, 0.5f, 230, 140, 20, 2), check("homeworld's corner", px, 0.02f, 0.02f, 230, 140, 20, 2);
+
+    /* the Homeworld Remastered Collection's BIG: 36 bytes an entry (the time 8 bytes, the packed mark after it),
+     * no screenshot in it: the second recipe's loading screens, the last mission's packed (not read), the one
+     * before stored, its folder's name with a capital; the file's name in lower case */
+    {
+        static buf t, b;
+        t.n = b.n = 0;
+        uint8_t hd[18] = { 0, 0, 2 };
+        hd[12] = 16, hd[14] = 12, hd[16] = 24, hd[17] = 0x20;
+        wbytes(&t, hd, 18);
+        for (int i = 0; i < 16 * 12; i++)
+            w8(&t, 200), w8(&t, 60), w8(&t, 30);                /* BGR */
+        const char *nm[] = { "singleplayer\\mission16\\loading.jpg", "singleplayer\\Mission15\\loading.jpg" };
+        unsigned at = 15 + 2 * 36;
+        wbytes(&b, "RBF1.23", 7), w32(&b, 2), w32(&b, 1);
+        for (int e = 0; e < 2; e++) {
+            unsigned ln = (unsigned)strlen(nm[e]);
+            w32(&b, 0), w32(&b, 0), w16(&b, ln), w16(&b, 0), w32(&b, (unsigned)t.n), w32(&b, e ? (unsigned)t.n : 999);
+            w32(&b, at), w32(&b, 0x571e9419), w32(&b, 0), w32(&b, e ? 0 : 1);
+            at += ln + 1 + (unsigned)t.n;
+        }
+        for (int e = 0; e < 2; e++) {
+            unsigned m = 213;
+            for (const char *c = nm[e]; *c; c++)
+                w8(&b, (uint8_t)*c ^ m), m = (uint8_t)*c;
+            w8(&b, 0);
+            if (e)
+                wbytes(&b, t.b, t.n);
+            else
+                for (size_t i = 0; i < t.n; i++)
+                    w8(&b, 0x55);
+        }
+        mkdirs("homeworld36");
+        put_file("homeworld36/homeworld.big", b.b, b.n);
+    }
+    if (make("homeworld36", "homeworld"))
+        check("homeworld (the Remastered Collection's archive)", px, 0.5f, 0.5f, 30, 60, 200, 2);
 
     /* a game without its files: no picture, and art_get keeps nothing */
     {

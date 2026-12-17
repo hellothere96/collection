@@ -179,6 +179,60 @@ static uint8_t *grp_entry(FILE *f, const uint8_t *h, const char *name, size_t *n
     return r;
 }
 
+/* Relic's BIG (Homeworld): "RBF1.23", the count, the flags, then 32 bytes an entry (two CRCs, the
+ * name's length, its stored and real sizes, its offset, a time, whether packed). At the offset the
+ * name, each byte XORed with the one before it (213 for the first), a 0, then the data. Only stored
+ * entries (not packed): the names are read only of entries whose length is the one asked for.
+ * The Homeworld Remastered Collection's classic game has 36 bytes an entry (its time is 8 bytes, the
+ * packed mark after it). The table ends where the first file begins: the archive's entry size is
+ * the one whose smallest offset is the table's end (neither: 32, as the CD's) */
+static unsigned big_esize(FILE *f, unsigned cnt)
+{
+    for (unsigned es = 36; es >= 32; es -= 4) {
+        uint8_t *d = read_at(f, 15, cnt * es);
+        unsigned lo = 0xffffffffu;
+        for (unsigned i = 0; d && i < cnt; i++) {
+            unsigned off = rd32(d + es * i + 20);
+            if (off < lo)
+                lo = off;
+        }
+        free(d);
+        if (lo == 15 + cnt * es)
+            return es;
+    }
+    return 32;
+}
+
+static uint8_t *big_entry(FILE *f, const uint8_t *h, const char *name, size_t *n)
+{
+    unsigned cnt = rd32(h + 7);
+    size_t want = strlen(name);
+    if (cnt == 0 || cnt > 65536 || want == 0 || want > 255)
+        return NULL;
+    unsigned es = big_esize(f, cnt);
+    uint8_t *d = read_at(f, 15, cnt * es), *r = NULL;
+    for (unsigned i = 0; d && i < cnt; i++) {
+        const uint8_t *e = d + es * i;
+        unsigned nlen = rd16(e + 8), stored = rd32(e + 12), real = rd32(e + 16), off = rd32(e + 20);
+        if (nlen != want || e[es - 4] || stored != real)
+            continue;
+        uint8_t *nm = read_at(f, off, nlen);
+        if (!nm)
+            continue;
+        for (unsigned j = 0, m = 213; j < nlen; j++)
+            m = nm[j] ^= (uint8_t)m;
+        int hit = name_eq((char *)nm, nlen, name);
+        free(nm);
+        if (hit) {
+            *n = stored;
+            r = stored < (16u << 20) ? read_at(f, (long)off + nlen + 1, stored) : NULL;
+            break;
+        }
+    }
+    free(d);
+    return r;
+}
+
 #ifdef PND_OVERLAY
 #include "overlay/art_containers.inc"
 #endif
@@ -259,6 +313,8 @@ static uint8_t *arc_entry(const char *path, const char *name, size_t *n)
         r = wad_entry(f, h, name, n);
     else if (hn >= 16 && !memcmp(h, "KenSilverman", 12))
         r = grp_entry(f, h, name, n);
+    else if (hn >= 15 && !memcmp(h, "RBF1.23", 7))
+        r = big_entry(f, h, name, n);
 #ifdef PND_OVERLAY
 #include "overlay/art_container_dispatch.inc"
 #endif
@@ -948,6 +1004,16 @@ static const recipe RECIPES[] = {
     { "mvc2@thumb", SP_NONE, { { "", "mvc2.png", K_PIC, NULL, NULL, WHOLE, WHOLE, FIT_COVER } } },
     { "cvs2@thumb", SP_NONE, { { "", "cvs2.png", K_PIC, NULL, NULL, WHOLE, WHOLE, FIT_COVER } } },
     { "ikaruga@thumb", SP_NONE, { { "", "ikaruga.png", K_PIC, NULL, NULL, { 0.0f, 0.164f, 1.0f, 0.727f }, WHOLE,
+                FIT_COVER } } },
+    /* Homeworld: one of the game's own screenshots, the Mothership with a fighter wing (Homeworld.big's
+     * screenshots/r1mothership.jpg, 800 x 600, stored) */
+    { "homeworld", SP_NONE, { { "Homeworld.big", "screenshots/r1mothership.jpg", K_PIC, NULL, NULL, WHOLE, WHOLE,
+                FIT_STRETCH } } },
+    /* the Homeworld Remastered Collection's classic game has no screenshots in its archive: the galaxy
+     * map of a mission's loading screen (640 x 480, the map in its right panel), the last mission's
+     * with the whole journey drawn in, or the one before where that one is packed */
+    { "homeworld", SP_NONE, { { "Homeworld.big", "singleplayer/mission16/loading.jpg|singleplayer/mission15/loading.jpg|"
+                "singleplayer/mission14/loading.jpg", K_PIC, NULL, NULL, { 0.36f, 0.275f, 0.935f, 0.685f }, WHOLE,
                 FIT_COVER } } },
     { "voodoo-lights@thumb", SP_NONE, { { "", "voodoo-lights.png", K_PIC, NULL, NULL, WHOLE, WHOLE, FIT_COVER } } },
 #ifdef PND_OVERLAY

@@ -76,6 +76,9 @@ typedef struct {
                              * NULL: only by its directory. Not for a setup file's (not readable there) */
     const long long *sizes; /* the sizes the file may have, in bytes, 0 at their end; NULL any (a file
                              * of the name that is another release's than the engine plays: RS) */
+    const char *as;         /* the name it is installed under (RA); NULL: its own, by `lower`. For a file
+                             * its engine opens by one spelling alone, which a drive that tells the cases
+                             * apart needs */
 } rule;
 
 typedef struct {
@@ -84,13 +87,16 @@ typedef struct {
     int n;
     const char *sold;       /* where it is sold */
     const char *folder;     /* what to copy from the installed game */
-    int gog;                /* GOG sells it: its setup file as it is is the first way; -1 no PC game */
+    int gog;                /* GOG sells it: its setup file as it is is the first way; -1 no PC game; 2 GOG
+                             * sells it, and the way is the installed game's folder alone (its files are a
+                             * small part of a large setup file) */
     const char *setup;      /* GOG's setup file's name as we know it (NULL: not known) */
 } game_rules;
 
 #define R(...) { __VA_ARGS__, NULL, NULL, NULL }
 #define RP(...) { __VA_ARGS__, NULL, NULL }  /* with a prefix */
 #define RS(sizes, ...) { __VA_ARGS__, NULL, NULL, sizes }   /* of these sizes only */
+#define RA(as, ...) { __VA_ARGS__, NULL, NULL, NULL, as }   /* installed under this name */
 /* Quake's paks are known by a map each holds as well (a player's lay in the install folder
  * without their folder id1, and nothing was found): the first episode's first map in
  * pak0.pak, the second's in pak1.pak (the registered game's), the packs' first maps in theirs */
@@ -265,6 +271,25 @@ static const rule DUKE[] = {
     R("", "duke3d.grp", "", 1, 2, PAK_ANY, NULL, NULL),
     R("", "duke.rts", "", 0, 2, PAK_ANY, "duke3d.grp", NULL),
 };
+/* Homeworld (Gardens of Kadesh): the English game's files as they are in its installed folder, of the
+ * Homeworld Remastered Collection's classic game (GOG, Steam: Homeworld1Classic/Data) or of the CD's
+ * setup patched to 1.05. The engine starts with three of them, Homeworld.big, the speech and the
+ * music, and stops where one is missing ("Unable to open file"): all three needed, the speech and the
+ * music only from beside Homeworld.big. Update.big, the 1.05 patch's data, is the CD version's: the
+ * Remastered Collection has none, and the engine goes without it. The two archives go in under the
+ * names the engine opens them by: the Remastered Collection's is homeworld.big, and the engine finds
+ * the speech and the music in any case but opens the archive by its one spelling, which a drive that
+ * tells the cases apart (ext4) does not find under another. The cutscenes: the Movies folder (the
+ * CD's MOVIES: 17 animatics between the missions and the two intros. The Remastered Collection's:
+ * the 17), Bink videos, not needed, into Movies/ in lower case, as the engine opens them by path
+ * through FFmpeg */
+static const rule HOMEWORLD[] = {
+    RA("Homeworld.big", "", "homeworld.big", "", 1, 0, PAK_ANY, NULL, NULL),
+    RA("Update.big", "", "update.big", "", 0, 0, PAK_ANY, "homeworld.big", NULL),
+    R("", "hw_comp.vce", "", 1, 0, PAK_ANY, "homeworld.big", NULL),
+    R("", "hw_music.wxd", "", 1, 0, PAK_ANY, "homeworld.big", NULL),
+    R("movies", "*.bik", "Movies", 0, 1, PAK_ANY, NULL, NULL),
+};
 /* Tyrian: the folder that holds tyrian1.lvl, whole: the freeware's tyrian21 or Tyrian 2000's */
 static const rule TY[] = {
     R("", "tyrian1.lvl", "", 1, 0, PAK_ANY, NULL, NULL),
@@ -337,6 +362,10 @@ static const game_rules GAMES[] = {
       "gdl-0035.chd and undefeat.zip, both.", "gdl-0035.chd and undefeat.zip"),
     GS("openlara", TR, GOG_TR, "Tomb Raider (1996) is on GOG and Steam (Tomb Raider I).",
       "GAME.GOG and GAME.DAT (the CD image, plus 02.mp3 to 10.mp3 for the music), or the CD's DATA and FMV folders"),
+    G("homeworld", HOMEWORLD, 2, "Homeworld is sold in the Homeworld Remastered Collection on GOG and Steam, which "
+      "has the classic game beside the new one. An original CD works too (English, patched to version 1.05).",
+      "Homeworld.big, HW_Comp.vce and HW_Music.wxd (and the Movies folder for the cutscenes) from the classic "
+      "game's folder Homeworld1Classic/Data"),
     G("tyrian", TY, 0, "Tyrian 2.1 is freeware: Get the game downloads it. Tyrian 2000 (GOG) works too.",
       "the folder with tyrian1.lvl (the freeware's tyrian21, or Tyrian 2000's)"),
 #ifdef PND_OVERLAY
@@ -384,10 +413,10 @@ int install_ways(const char *id, char *w1, size_t n1, char *w2, size_t n2)
         snprintf(w[k], n[k], "Copy %s into the install folder.", g->folder);
         return 1;
     }
-    if (g->gog && g->setup)
+    if (g->gog == 1 && g->setup)
         snprintf(w[k], n[k], "GOG setup file: put %s (a newer version's number may differ) into the install folder "
                  "as is. Pinedra Collection unpacks it right on the MiSTer.", g->setup), k++;
-    else if (g->gog)
+    else if (g->gog == 1)
         snprintf(w[k], n[k], "GOG setup file: put setup_....exe (plus its .bin parts, if any) into the install "
                  "folder as is. Pinedra Collection unpacks it right on the MiSTer."), k++;
     snprintf(w[k], n[k], "From an install on a PC (%s): copy %s into the install folder.",
@@ -826,7 +855,9 @@ static void scan_game(const char *root, const game_rules *g, const char *dir, in
                     continue;
                 char nm[256];
                 snprintf(nm, sizeof nm, "%s", name);
-                if (r->lower)
+                if (r->as)
+                    snprintf(nm, sizeof nm, "%s", r->as);
+                else if (r->lower)
                     for (char *c = nm; *c; c++)
                         *c = (char)(r->lower == 2 ? toupper((unsigned char)*c) : tolower((unsigned char)*c));
                 snprintf(dst, sizeof dst, "%s/%s%s", ddir, r->prefix ? r->prefix : "", nm);
@@ -1454,7 +1485,7 @@ int install_size_mb(const char *game_id)
         { "groundzero", 220 }, { "q3", 480 }, { "teamarena", 340 }, { "openlara", INST_OPENLARA_PC_MB },
         { "duke3d", 50 }, { "doom", 20 }, { "doom2", 20 }, { "plutonia", 25 },
         { "tnt", 25 }, { "hexen", 25 }, { "deathkings", 10 }, { "heretic", 20 }, { "cavestory", 6 }, { "tyrian", 12 },
-        { "abuse", 170 },
+        { "abuse", 170 }, { "homeworld", 320 },
 #ifdef PND_OVERLAY
 #include "overlay/install_sizes.inc"
 #endif
