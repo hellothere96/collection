@@ -265,6 +265,10 @@ static const game GAMES[] = {
     { "chaosfield", "Chaos Field", "chaosfield", "run", "chaosfield-vr2", "hust's port for the SPEC VR2 core",
       { "data/main.bin", "gdl-0025.chd" }, { "Arcade (NAOMI)", "Arcade (NAOMI)" }, "",
       "gdl-0025.chd and cfield.zip, as MAME names them", NULL, NULL },
+    /* G.rev's Border Down (NAOMI, 2003), hust's port too, laid out as Chaos Field */
+    { "borderdown", "Border Down", "borderdown", "run", "borderdown-vr2", "hust's port for the SPEC VR2 core",
+      { "data/main.bin", "gdl-0023a.chd" }, { "Arcade (NAOMI)", "Arcade (NAOMI)" }, "",
+      "gdl-0023a.chd and bdrdown.zip, as MAME names them", NULL, NULL },
 #ifdef PND_OVERLAY
 #include "overlay/config_games.inc"
 #endif
@@ -305,6 +309,7 @@ static const struct { const char *id, *core; } CORE_FILES[] = {
     { "gigawing2", VR2_CORE },
     { "zerogunner2", VR2_CORE },
     { "chaosfield", VR2_CORE },
+    { "borderdown", VR2_CORE },
     { "ikaruga", VR2_CORE },            /* (these two with their own MiSTer main: main_vr2) */
     { "underdefeat", VR2_CORE },
 #ifdef PND_OVERLAY
@@ -2709,8 +2714,8 @@ static const setting SETTINGS[] = {
     { "Ship inertia", "inertia", "Original: the ship speeds up over a few frames and drifts on after you let go, as "
       "in 1995. Off: full speed at once and a stop the moment you let go. The game's own demos keep the original.",
       2, 0, { "Original", "Off" }, { "1", "0" } },
-    /* hust's NAOMI ports (0.49.0): Chaos Field's from Collection's file, Ikaruga's and Under Defeat's their OSD's
-     * line of the same name (bios_path) */
+    /* hust's NAOMI ports (0.49.0): Chaos Field's and Border Down's from Collection's file, Ikaruga's and Under
+     * Defeat's their OSD's line of the same name (bios_path) */
     { "NAOMI BIOS", "naomi_bios", "Starts through the arcade board's BIOS (from the game's zip or naomi.zip). Test "
       "during its logo opens the system menu.", 2, 0, { "Off", "On" }, { "0", "1" } },
 #ifdef PND_OVERLAY
@@ -3911,9 +3916,9 @@ static int invert_row(int g)
     return 0;
 }
 
-/* hust's NAOMI ports: NAOMI BIOS on the page (SET_BIOS). Chaos Field's is a line of Collection's file, which its
- * run.sh reads; Ikaruga's and Under Defeat's is their own OSD's (bios_path) */
-static int bios_row(int g) { return !strcmp(GAMES[g].id, "chaosfield"); }
+/* hust's NAOMI ports: NAOMI BIOS on the page (SET_BIOS). Chaos Field's and Border Down's is a line of Collection's
+ * file, which their run.sh reads; Ikaruga's and Under Defeat's is their own OSD's (bios_path) */
+static int bios_row(int g) { return !strcmp(GAMES[g].id, "chaosfield") || !strcmp(GAMES[g].id, "borderdown"); }
 
 static int nset(int g)
 {
@@ -8137,6 +8142,16 @@ static const struct { const char *id, *text; } DESCS[] = {
                     "press Start. F2 on a keyboard is the cabinet's Test button and opens the test menu. To leave, "
                     "open the OSD and choose Quit to Pinedra Collection, or hold Start and "
                     "Select for two seconds. The port: https://archive.org/details/chaosfield-mister" },
+    { "borderdown", "G.rev's 2003 horizontal shooter for the NAOMI arcade board. Each stage has three versions, green, "
+                    "yellow and red. You choose the one to start in, and losing your ship "
+                    "takes you to the next, harder one. This is the arcade game itself. Its program "
+                    "was turned back into C and built to run natively on the MiSTer (hust's port), and the Pinedra SPEC "
+                    "VR2 core draws for it as the arcade board's graphics chip did. It needs your own dump of the "
+                    "arcade's GD-ROM as MAME's bdrdown set has it: gdl-0023a.chd and bdrdown.zip. The install prepares "
+                    "the game's files, in a few minutes. A is the shot (hold it to keep firing, tap it for homing shots), "
+                    "B the laser and X the ship's speed. Select puts in a coin, then press Start. To leave, open the OSD and choose Quit "
+                    "to Pinedra Collection, or hold Start and Select for two seconds. The port: "
+                    "https://archive.org/details/borderdown-mister" },
     { "crazytaxi", "Sega's arcade hit of 1999 and its Dreamcast version of 2000: pick up passengers and race them "
                    "through the city before their time runs out. These are the games themselves. Their programs "
                    "were turned back into C and built to run natively on the MiSTer, and the Pinedra SPEC VR2 core "
@@ -9269,6 +9284,7 @@ static const char *prep_text(int g, int from)
         { "gigawing2", "Checking the game's ROMs", "Each ROM in gwing2.zip is read and compared" },
         { "zerogunner2", "Checking the game's ROMs", "Each ROM in zerogu2.zip is read and compared" },
         { "chaosfield", "Unpacking the game's disc", "The files come from the disc image gdl-0025.chd" },
+        { "borderdown", "Unpacking the game's disc", "The files come from the disc image gdl-0023a.chd" },
         { "crazytaxi", "Unpacking the game's files", "The files come from your ROM sets or disc image" },
         { "pilotwings64", "Unpacking the game's data", "Graphics, levels and sound come from your cartridge dump" },
     };

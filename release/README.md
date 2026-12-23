@@ -43,6 +43,8 @@ This release has:
   the Pinedra SPEC VR2 core)
 - Chaos Field (hust's port: the arcade game's own program, drawn by the
   Pinedra SPEC VR2 core)
+- Border Down (hust's port: the arcade game's own program, drawn by the
+  Pinedra SPEC VR2 core)
 - Pilotwings 64 (Turbochop's port, which Pinedra Collection installs from
   their GitHub)
 - Abuse (Abuse 1.0.9, ported by Turbochop)
@@ -301,6 +303,17 @@ board's own start screens; it needs the BIOS, which is in MAME's cfield.zip or
 in naomi.zip. To leave, open the OSD and choose
 Quit to Pinedra Collection. hust's port:
 https://archive.org/details/chaosfield-mister
+
+Border Down is hust's port of G.rev's arcade game, on the same core. It needs
+the arcade's GD-ROM as MAME's bdrdown set has it (Rev A): `gdl-0023a.chd` and
+`bdrdown.zip`, both. It installs as Chaos Field does: its program is
+downloaded, so the MiSTer has to be online, and then the game's files are
+prepared, which takes a few minutes. A is the shot (hold it to keep firing,
+tap it for homing shots), B the laser and X the ship's speed; Select puts in a
+coin. NAOMI BIOS on the game's Settings starts it through the arcade board's own start screens;
+it needs the BIOS, which is in MAME's bdrdown.zip or in naomi.zip. To leave,
+open the OSD and choose Quit to Pinedra Collection. hust's port:
+https://archive.org/details/borderdown-mister
 
 Doom's games take add-ons, map packs and mods. Put a `.wad` file (with a
 `.deh` file of the same name if it comes with one), or a folder with one
