@@ -913,7 +913,8 @@ static int main_dir(const char *dir)
            kimch_dir(dir);
 }
 static int main_game(int g) { return main_dir(GAMES[g].dir); }
-/* hust's: their releases on archive.org (source.txt's address in their item; ia_latest) */
+/* hust's: their releases on archive.org (source.txt's address in their item). The pinned one alone: gl_thread asks
+ * nothing for them, a newer one comes with a new pin (main_older) */
 static int ia_dir(const char *dir) { return !strcmp(dir, "ikaruga") || !strcmp(dir, "underdefeat"); }
 
 /* a port its author releases with his own setup, which Pinedra Collection runs (0.29.0: Turbochop's Super
@@ -5526,65 +5527,6 @@ static const char *curl_why(int rc)
 #define GL_RETRY 60.0
 #define GL_AGAIN 900.0
 
-/* hust's ports (ia_dir): their latest release, named by their archive.org item's latest.txt, a line as source.txt's
- * ("URL SHA256 SIZE") that he replaces with each release: the package's address in the same item, named
- * DIR-mister-VERSION.tar.gz. A newer one than the one known goes in place for the page (gl_cur), without notes.
- * The time to ask again: in 15 minutes, in a minute when no answer came */
-static double ia_latest(int g, const char *src, const char *pem, double t, int *last_rc)
-{
-    char lt[700], out[300], name[200];
-    const char *ie = strchr(src + 29, '/');      /* src: https://archive.org/download/ITEM/... */
-    gh_asset a;
-    memset(&a, 0, sizeof a);
-    if (!ie)
-        return -1;
-    snprintf(lt, sizeof lt, "%.*slatest.txt", (int)(ie + 1 - src), src);
-    snprintf(out, sizeof out, "/tmp/pinedra-latest-%s.txt", GAMES[g].dir);
-    char *get[] = { "curl", "-fsSL", "--connect-timeout", "8", "--max-time", "20", "--cacert", (char *)pem,
-                    "-o", out, lt, NULL };
-    int rc = eng_run(get, NULL, NULL);
-    FILE *f = rc == 0 ? fopen(out, "r") : NULL;
-    int ok = f && fscanf(f, "%599s %64s %lld", a.url, a.sha, &a.size) == 3;
-    if (f)
-        fclose(f);
-    unlink(out);
-    /* in the same item, named DIR-mister-VERSION.tar.gz: the version from the name */
-    size_t il = (size_t)(ie + 1 - src), nl = (size_t)snprintf(name, sizeof name, "%s-mister-", GAMES[g].dir);
-    const char *v = a.url + il + nl;
-    size_t vl = ok && !strncmp(a.url, src, il) && !strncmp(a.url + il, name, nl) ? strlen(v) : 0;
-    ok = vl > 7 && vl - 7 < sizeof a.tag && !strcmp(v + vl - 7, ".tar.gz") && strlen(a.sha) == 64 && a.size > 0;
-    if (ok) {
-        snprintf(a.tag, sizeof a.tag, "%.*s", (int)(vl - 7), v);
-        ok = gh_is_version(a.tag);
-    }
-    if (ok) {
-        const gl_rel *cur = gl_of(g);
-        gl_rel *r = !cur || strcmp(cur->a.tag, a.tag) ? malloc(sizeof *r) : NULL;
-        if (r) {
-            r->a = a, r->notes = NULL;
-            for (int h = 0; h < NGAMES; h++)
-                if (main_game(h) && !strcmp(GAMES[h].dir, GAMES[g].dir))
-                    atomic_store(&gl_cur[h], r);
-            printf("%s: the latest release on archive.org is %s%s\n", GAMES[g].dir, a.tag,
-                   cur ? " (new while Collection runs)" : "");
-        }
-        last_rc[g] = 0;
-    } else if (rc == 0 || rc == 22) {           /* (22: no latest.txt in the item) */
-        if (last_rc[g] != -2)
-            printf("%s: the archive.org item's latest.txt names no MiSTer package of it\n", GAMES[g].dir);
-        last_rc[g] = -2;
-    } else {
-        if (rc != last_rc[g])
-            printf("%s: no answer from archive.org (curl %d: %s), asked again in a minute\n", GAMES[g].dir, rc,
-                   curl_why(rc));
-        last_rc[g] = rc;
-        fflush(stdout);
-        return t + GL_RETRY;
-    }
-    fflush(stdout);
-    return t + GL_AGAIN;
-}
-
 /* gibletto's port set up by his own setup while Pinedra's folder for it (DIR/source.txt, the address of his
  * repository, and VERSION) is not there (0.33.1): an offline install keeps a game's files in its package until
  * Pinedra Collection installs the game, which a port his setup installed never asks for, so GitHub was never
@@ -5677,16 +5619,6 @@ static void *gl_thread(void *arg)
             int n = f ? fscanf(f, "%599s", url) : 0;
             if (f)
                 fclose(f);
-            /* hust's ports: their archive.org item asked instead (ia_latest) */
-            if (n == 1 && ia_dir(GAMES[g].dir) && !strncmp(url, "https://archive.org/download/", 29)) {
-                double when = ia_latest(g, url, pem, t, last_rc);
-                for (int h = 0; h < NGAMES; h++)
-                    if (main_game(h) && !strcmp(GAMES[h].dir, GAMES[g].dir))
-                        next[h] = when, last_rc[h] = last_rc[g];
-                if (when > 0)
-                    soon = fmin(soon, when);
-                continue;
-            }
             const char *rel = n == 1 && !strncmp(url, "https://github.com/", 19) ? strstr(url + 19, "/releases/") : NULL;
             if (!rel || rel - url - 19 >= (long)sizeof repo) {
                 /* no GitHub address (0.33.1: said so, it was silent). Pinedra's folder not there (the port not
@@ -8594,9 +8526,6 @@ static void game_buttons(int g, float x, float y, float w, float a, float dt)
         char help[200], sz[32];
         if (gbtn == 1)
             snprintf(help, sizeof help, "Resolution, vsync, FPS counter and frame rate for this game.");
-        else if (gbtn == 2 && ia_dir(GAMES[g].dir))
-            snprintf(help, sizeof help, "Downloads %s %s from archive.org and updates %s with it (saves and settings "
-                     "stay).", GAMES[g].port, gl_of(g) ? gl_of(g)->a.tag : "?", gs[g].hver);
         else if (gbtn == 2)
             snprintf(help, sizeof help, "Downloads %s %s from GitHub and updates %s with it (saves and settings "
                      "stay).", GAMES[g].port, gl_of(g) ? gl_of(g)->a.tag : "?", gs[g].hver);
